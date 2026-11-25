@@ -783,6 +783,7 @@ export default () => {
           const { minX, maxX, minY, maxY } = getElementRange(el)
           const c = formatColor(el.color)
 
+          const arrowTypes = { '': 'none', arrow: 'triangle', open: 'arrow', stealth: 'stealth', dot: 'oval', diamond: 'diamond' } as const
           const options: pptxgen.ShapeProps = {
             x: el.left / ratioPx2Inch.value,
             y: el.top / ratioPx2Inch.value,
@@ -793,8 +794,8 @@ export default () => {
               transparency: (1 - c.alpha) * 100,
               width: el.width / ratioPx2Pt.value, 
               dashType: dashTypeMap[el.style] as 'solid' | 'dash' | 'sysDot',
-              beginArrowType: el.points[0] ? 'arrow' : 'none',
-              endArrowType: el.points[1] ? 'arrow' : 'none',
+              beginArrowType: arrowTypes[el.points[0]],
+              endArrowType: arrowTypes[el.points[1]],
             },
             points,
           }

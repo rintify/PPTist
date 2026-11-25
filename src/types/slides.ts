@@ -419,7 +419,7 @@ export interface PPTShapeElement extends PPTBaseElement {
 }
 
 
-export type LinePoint = '' | 'arrow' | 'dot' 
+export type LinePoint = '' | 'arrow' | 'open' | 'stealth' | 'diamond' | 'dot'
 export type Broken2LineDirection = 'horizontal' | 'vertical'
 
 export type LineConnectionAnchor = 'top' | 'right' | 'bottom' | 'left'
@@ -465,6 +465,7 @@ export interface PPTLineElement extends Omit<PPTBaseElement, 'height' | 'rotate'
   style: LineStyleType
   color: string
   points: [LinePoint, LinePoint]
+  pointSizes?: [number, number] // Percentage of the default marker size at each end
   shadow?: PPTElementShadow
   broken?: [number, number]
   broken2?: [number, number]

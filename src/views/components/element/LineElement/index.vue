@@ -24,6 +24,7 @@
             :id="elementInfo.id"
             position="start"
             :type="elementInfo.points[0]"
+            :sizePercent="elementInfo.pointSizes?.[0]"
             :color="elementInfo.color"
             :baseSize="elementInfo.width"
           />
@@ -32,6 +33,7 @@
             :id="elementInfo.id"
             position="end"
             :type="elementInfo.points[1]"
+            :sizePercent="elementInfo.pointSizes?.[1]"
             :color="elementInfo.color"
             :baseSize="elementInfo.width"
           />

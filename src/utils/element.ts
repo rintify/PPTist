@@ -684,9 +684,9 @@ export const getLineElementPath = (element: PPTLineElement) => {
  * @param point 线条端点类型
  * @param width 线条宽度
  */
-const getLinePointRetractionOffset = (point: LinePoint, width: number) => {
-  const size = width < 2 ? 2 : width
-  if (point === 'arrow') return size
+const getLinePointRetractionOffset = (point: LinePoint, width: number, percent = 100) => {
+  const size = Math.max(2, width) * percent / 100
+  if (point && point !== 'dot') return size
   if (point === 'dot') return size / 2
   return 0
 }
@@ -760,8 +760,8 @@ export const getLineElementRenderPath = (element: PPTLineElement) => {
   let start = element.start
   let end = element.end
 
-  const startOffset = getLinePointRetractionOffset(element.points[0], element.width)
-  const endOffset = getLinePointRetractionOffset(element.points[1], element.width)
+  const startOffset = getLinePointRetractionOffset(element.points[0], element.width, element.pointSizes?.[0])
+  const endOffset = getLinePointRetractionOffset(element.points[1], element.width, element.pointSizes?.[1])
 
   if (startOffset) {
     const nextPoint = turningPoints[0] || element.end

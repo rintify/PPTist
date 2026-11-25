@@ -446,8 +446,10 @@ export default () => {
 
   const parseLineEnd = (lineEnd?: { type?: string }): LinePoint => {
     if (!lineEnd || !lineEnd.type || lineEnd.type === 'none') return ''
-    if (['triangle', 'stealth', 'arrow'].includes(lineEnd.type)) return 'arrow'
-    if (['diamond', 'oval'].includes(lineEnd.type)) return 'dot'
+    if (lineEnd.type === 'triangle') return 'arrow'
+    if (lineEnd.type === 'arrow') return 'open'
+    if (lineEnd.type === 'oval') return 'dot'
+    if (lineEnd.type === 'diamond' || lineEnd.type === 'stealth') return lineEnd.type
     return ''
   }
 

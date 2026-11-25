@@ -95,6 +95,16 @@
         </template>
       </SelectCustom>
     </div>
+    <div class="row" v-if="handleLineElement.points[0]">
+      <div style="width: 40%;">始点の大きさ：</div>
+      <NumberInput
+        style="width: 60%;"
+        :value="handleLineElement.pointSizes?.[0] ?? 100"
+        :min="25" :max="400" :step="25"
+        @update:value="value => updatePointSize(0, value)"
+      ><template #suffix>%</template></NumberInput>
+    </div>
+
     <div class="row">
       <div style="width: 40%;">終点のスタイル：</div>
       <SelectCustom style="width: 60%;">
@@ -107,6 +117,16 @@
           <SVGLine :padding="5" :markers="['', handleLineElement.points[1]]" />
         </template>
       </SelectCustom>
+    </div>
+
+    <div class="row" v-if="handleLineElement.points[1]">
+      <div style="width: 40%;">終点の大きさ：</div>
+      <NumberInput
+        style="width: 60%;"
+        :value="handleLineElement.pointSizes?.[1] ?? 100"
+        :min="25" :max="400" :step="25"
+        @update:value="value => updatePointSize(1, value)"
+      ><template #suffix>%</template></NumberInput>
     </div>
 
     <div class="row" v-if="handleLineElement.broken2">
@@ -157,7 +177,7 @@ const handleLineElement = handleElement as Ref<PPTLineElement>
 const { addHistorySnapshot } = useHistorySnapshot()
 
 const lineStyleOptions = ref<LineStyleType[]>(['solid', 'dashed', 'dotted'])
-const lineMarkerOptions = ref<LinePoint[]>(['', 'arrow', 'dot'])
+const lineMarkerOptions = ref<LinePoint[]>(['', 'arrow', 'open', 'stealth', 'diamond', 'dot'])
 
 const lineBroken2DirectionOptions = ref<{ label: string; value: Broken2LineDirection | 'auto' }[]>([
   { label: '自動', value: 'auto' },
@@ -208,6 +228,12 @@ const updateLine = (props: Partial<PPTLineElement>) => {
   if (!handleElement.value) return
   slidesStore.updateElement({ id: handleElement.value.id, props })
   addHistorySnapshot()
+}
+
+const updatePointSize = (end: 0 | 1, value: number) => {
+  const [startSize, endSize] = handleLineElement.value.pointSizes ?? [100, 100]
+  if (value === (end === 0 ? startSize : endSize)) return
+  updateLine({ pointSizes: end === 0 ? [value, endSize] : [startSize, value] })
 }
 
 const updateBroken2Direction = (value: string | number) => {
