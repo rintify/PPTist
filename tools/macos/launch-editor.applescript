@@ -1,8 +1,24 @@
-on run
-	try
+on startEditor()
 		set resourceDir to (POSIX path of (path to me)) & "Contents/Resources/"
 		set repoPath to do shell script "/bin/cat " & quoted form of (resourceDir & "repo-path")
 		do shell script "/bin/bash " & quoted form of (resourceDir & "start-editor.sh") & " " & quoted form of repoPath
+end startEditor
+
+on open documentsToOpen
+	try
+		startEditor()
+		set helper to (POSIX path of (path to me)) & "Contents/Resources/open-document.sh"
+		repeat with doc in documentsToOpen
+			do shell script "/bin/bash " & quoted form of helper & " " & quoted form of (POSIX path of doc)
+		end repeat
+	on error errorMessage
+		display alert "ファイルを開けませんでした" message errorMessage
+	end try
+end open
+
+on run
+	try
+		startEditor()
 		openEditor()
 	on error errorMessage number errorNumber
 		if errorNumber is -1743 then

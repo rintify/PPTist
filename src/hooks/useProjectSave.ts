@@ -4,6 +4,10 @@ import { useSlidesStore } from '@/store'
 import { createPptistFile } from '@/utils/pptistFile'
 import message from '@/utils/message'
 
+const documentId = new URLSearchParams(window.location.search).get('document')
+export const openedDocumentEndpoint = import.meta.env.DEV && documentId
+  ? '/__pptist/local-project?document=' + encodeURIComponent(documentId) : undefined
+
 export async function getProjectRevision(contents: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(contents))
   return '"' + Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') + '"'
@@ -26,7 +30,7 @@ export default function useProjectSave() {
         saveAs(new Blob([contents]), `${project.title}.pptist`)
         return
       }
-      const response = await fetch('/__pptist/local-project', {
+      const response = await fetch(openedDocumentEndpoint || '/__pptist/local-project', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/octet-stream', 'If-Match': localProjectRevision.value },
         body: contents,

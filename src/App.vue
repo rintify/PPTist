@@ -16,7 +16,7 @@ import { LOCALSTORAGE_KEY_DISCARDED_DB } from '@/configs/storage'
 import { deleteDiscardedDB } from '@/utils/database'
 import { isPC } from '@/utils/common'
 import api from '@/services'
-import { getProjectRevision } from '@/hooks/useProjectSave'
+import { getProjectRevision, openedDocumentEndpoint } from '@/hooks/useProjectSave'
 import { decrypt } from '@/utils/crypto'
 import message from '@/utils/message'
 import type { Slide, SlideTheme } from '@/types/slides'
@@ -65,7 +65,7 @@ const rememberStartupSlide = (projectUrl: string) => {
 }
 
 const loadStartupProject = async () => {
-  const path = import.meta.env.VITE_PPTIST_STARTUP_PROJECT
+  const path = openedDocumentEndpoint || import.meta.env.VITE_PPTIST_STARTUP_PROJECT
   if (!path) return false
 
   try {
@@ -84,7 +84,7 @@ const loadStartupProject = async () => {
     }
     if (!Array.isArray(slides) || !slides.length) throw new Error('Project has no slides')
 
-    if (import.meta.env.DEV && /^\.?\/?local-projects\/[\w.-]+\.pptist$/.test(path) && crypto.subtle) {
+    if (import.meta.env.DEV && (openedDocumentEndpoint || /^\.?\/?local-projects\/[\w.-]+\.pptist$/.test(path)) && crypto.subtle) {
       slidesStore.localProjectRevision = await getProjectRevision(contents)
     }
     if (theme?.fontName) {

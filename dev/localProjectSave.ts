@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 import type { Plugin } from 'vite'
 
 const endpoint = '/__pptist/local-project'
@@ -13,20 +14,30 @@ export default function localProjectSave(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const project = server.config.env.VITE_PPTIST_STARTUP_PROJECT
-      // Only a configured project in the local-projects directory can be saved.
-      if (!server.config.publicDir || !/^\.?\/?local-projects\/[\w.-]+\.pptist$/.test(project || '')) return
-      const configuredPath = join(server.config.publicDir, 'local-projects', basename(project))
+      const startupPath = server.config.publicDir && /^\.?\/?local-projects\/[\w.-]+\.pptist$/.test(project || '')
+        ? join(server.config.publicDir, 'local-projects', basename(project)) : undefined
+      const registry = join(homedir(), 'Library/Application Support/PCX PPTist/open-documents')
       let writing = false
 
       server.middlewares.use((req, res, next) => {
-        if (req.url !== endpoint) return next()
+        const [route, query] = (req.url || '').split('?')
+        if (route !== endpoint) return next()
+        const id = new URLSearchParams(query).get('document')
+        const configuredPath = id && /^[a-f0-9-]{36}$/.test(id) ? join(registry, id) : !query ? startupPath : undefined
         const finish = (status: number) => {
           res.statusCode = status
           res.end()
         }
         const host = req.headers.host
-        if (!host || !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host) ||
-          req.headers.origin !== `http://${host}` || req.headers['sec-fetch-site'] !== 'same-origin') return finish(403)
+        if (!host || !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return finish(403)
+        if (!configuredPath) return finish(404)
+        if (id && req.method === 'GET') {
+          if (req.headers['sec-fetch-site'] !== 'same-origin') return finish(403)
+          res.setHeader('Cache-Control', 'no-store')
+          void readFile(configuredPath).then(data => res.end(data), () => finish(404))
+          return
+        }
+        if (req.headers.origin !== `http://${host}` || req.headers['sec-fetch-site'] !== 'same-origin') return finish(403)
         if (req.method !== 'PUT' || req.headers['content-type'] !== 'application/octet-stream') return finish(405)
         const expected = req.headers['if-match']
         if (typeof expected !== 'string' || !/^"[a-f0-9]{64}"$/.test(expected)) return finish(428)
