@@ -2,6 +2,7 @@ import { useMainStore, useSlidesStore } from '@/store'
 import type { PPTElement } from '@/types/slides'
 import { copyText } from '@/utils/clipboard'
 import message from '@/utils/message'
+import { currentProjectName } from './useProjectSave'
 
 const elementType: Record<PPTElement['type'], string> = {
   text: 'テキスト', image: '画像', shape: '図形', line: '線', chart: 'グラフ',
@@ -37,8 +38,7 @@ export default function useCopySlideReference() {
     const elements = main.activeGroupElementId && main.handleElement
       ? [main.handleElement]
       : main.activeElementList
-    const path = project.localProjectRevision ? import.meta.env.VITE_PPTIST_STARTUP_PROJECT : undefined
-    const file = path?.split('/').at(-1)
+    const file = currentProjectName()
     const heading = [slide.structure?.title, slide.structure?.subtitle].filter(Boolean).join(' / ')
     const lines = [
       `PPTist「${project.title}」${file ? '（' + file + '）' : ''}`,

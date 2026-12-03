@@ -9,7 +9,7 @@ import type { PPTElementOutline, PPTElementShadow, PPTElementLink, Slide } from 
 import { getElementRange, getLineElementPath, getTableSubThemeColor } from '@/utils/element'
 import { type AST, toAST } from '@/utils/htmlParser'
 import { type SvgPoints, toPoints } from '@/utils/svgPathParser'
-import { createPptistFile } from '@/utils/pptistFile'
+import { createPptistFile, portableProject, projectDeck } from '@/utils/pptistFile'
 import { svg2Base64 } from '@/utils/svg2Base64'
 import message from '@/utils/message'
 import { parseTableText, serializeTableText } from '@/utils/prosemirror/table'
@@ -114,23 +114,32 @@ export default () => {
     }
   }
   
-  // 导出pptist文件（特有 .pptist 后缀文件）
-  const exportSpecificFile = (_slides: Slide[]) => {
-    const blob = new Blob([createPptistFile(slidesStore, _slides)])
-    saveAs(blob, `${title.value}.pptist`)
-  }
-  
-  // 导出JSON文件
-  const exportJSON = () => {
-    const json = {
-      title: title.value,
-      width: viewportSize.value,
-      height: viewportSize.value * viewportRatio.value,
-      theme: theme.value,
-      slides: slides.value,
+  const exportSpecificFile = async (selectedSlides: Slide[]) => {
+    exporting.value = true
+    try {
+      const contents = await createPptistFile(slidesStore, selectedSlides)
+      saveAs(new Blob([contents]), `${title.value}.pptist`)
     }
-    const blob = new Blob([JSON.stringify(json)], { type: '' })
-    saveAs(blob, `${title.value}.json`)
+    catch {
+      message.error('PPTistファイルを書き出せませんでした')
+    }
+    finally {
+      exporting.value = false
+    }
+  }
+
+  const exportJSON = async () => {
+    exporting.value = true
+    try {
+      const data = await portableProject(projectDeck(slidesStore))
+      saveAs(new Blob([JSON.stringify(data)]), `${title.value}.json`)
+    }
+    catch {
+      message.error('JSONを書き出せませんでした')
+    }
+    finally {
+      exporting.value = false
+    }
   }
 
   // 格式化颜色值为 透明度 + HexString，供pptxgenjs使用
@@ -486,6 +495,14 @@ export default () => {
   // 导出PPTX文件
   const exportPPTX = async (_slides: Slide[], masterOverwrite: boolean, ignoreMedia: boolean) => {
     exporting.value = true
+    try {
+      _slides = (await portableProject({ slides: _slides })).slides
+    }
+    catch {
+      exporting.value = false
+      message.error('書き出す素材を読み込めませんでした')
+      return
+    }
     const pptx = new pptxgen()
     setPPTXLayout(pptx)
     let formulaFontCSS: string | undefined
@@ -1047,8 +1064,8 @@ export default () => {
             y: el.top / ratioPx2Inch.value,
             w: el.width / ratioPx2Inch.value,
             h: el.height / ratioPx2Inch.value,
-            path: el.src,
             type: el.type,
+            ...(el.src.startsWith('data:') ? { data: el.src } : { path: el.src }),
           }
           if (el.type === 'video' && el.poster) options.cover = el.poster
 

@@ -5,6 +5,8 @@ import { db, type Snapshot } from '@/utils/database'
 import { useSlidesStore } from './slides'
 import { useMainStore } from './main'
 
+let projectGeneration = 0
+
 export interface ScreenState {
   snapshotCursor: number
   snapshotLength: number
@@ -45,7 +47,16 @@ export const useSnapshotStore = defineStore('snapshot', {
       this.setSnapshotLength(1)
     },
   
+    async resetSnapshotDatabase() {
+      projectGeneration++
+      await db.transaction('rw', db.snapshots, async () => {
+        await db.snapshots.clear()
+        await this.initSnapshotDatabase()
+      })
+    },
+
     async addSnapshot() {
+      const generation = projectGeneration
       const slidesStore = useSlidesStore()
 
       // 获取当前indexeddb中全部快照的ID
@@ -96,7 +107,9 @@ export const useSnapshotStore = defineStore('snapshot', {
       const mainStore = useMainStore()
   
       const snapshotCursor = this.snapshotCursor - 1
+      const generation = projectGeneration
       const snapshots: Snapshot[] = await db.snapshots.orderBy('id').toArray()
+      if (generation !== projectGeneration) return
       const snapshot = snapshots[snapshotCursor]
       const { index, slides } = snapshot
   
@@ -115,7 +128,9 @@ export const useSnapshotStore = defineStore('snapshot', {
       const mainStore = useMainStore()
   
       const snapshotCursor = this.snapshotCursor + 1
+      const generation = projectGeneration
       const snapshots: Snapshot[] = await db.snapshots.orderBy('id').toArray()
+      if (generation !== projectGeneration) return
       const snapshot = snapshots[snapshotCursor]
       const { index, slides } = snapshot
   

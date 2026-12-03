@@ -44,6 +44,7 @@
           </div>
           <Divider :margin="10" />
           <PopoverMenuItem class="popover-menu-item" @click="copySlideReference(); mainMenuVisible = false"><i-icon-park-outline:copy class="icon" /> 編集箇所の参照をコピー</PopoverMenuItem>
+          <PopoverMenuItem class="popover-menu-item" @click="openProjectFolder(); mainMenuVisible = false"><i-icon-park-outline:folder-open class="icon" /> プロジェクトフォルダを開く</PopoverMenuItem>
           <PopoverMenuItem class="popover-menu-item" @click="saveProject(); mainMenuVisible = false"><i-icon-park-outline:save class="icon" /> 保存</PopoverMenuItem>
           <PopoverMenuItem class="popover-menu-item" @click="setDialogForExport('pptx')"><i-icon-park-outline:download class="icon" /> ファイルを書き出す</PopoverMenuItem>
           <Divider :margin="10" />
@@ -138,7 +139,7 @@ const { title } = storeToRefs(slidesStore)
 const { enterScreening, enterScreeningFromStart } = useScreening()
 const { importSpecificFile, importPPTXFile, importJSON, exporting } = useImport()
 const copySlideReference = useCopySlideReference()
-const { saveProject } = useProjectSave()
+const { saveProject, openProjectFolder } = useProjectSave()
 const { resetSlides } = useSlideHandler()
 
 const mainMenuVisible = ref(false)

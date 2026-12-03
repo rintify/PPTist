@@ -65,6 +65,7 @@ declare module 'vue' {
     'IIconParkOutline:fill': typeof import('~icons/icon-park-outline/fill')['default']
     'IIconParkOutline:flipHorizontally': typeof import('~icons/icon-park-outline/flip-horizontally')['default']
     'IIconParkOutline:flipVertically': typeof import('~icons/icon-park-outline/flip-vertically')['default']
+    'IIconParkOutline:folderOpen': typeof import('~icons/icon-park-outline/folder-open')['default']
     'IIconParkOutline:fontSize': typeof import('~icons/icon-park-outline/font-size')['default']
     'IIconParkOutline:format': typeof import('~icons/icon-park-outline/format')['default']
     'IIconParkOutline:formatBrush': typeof import('~icons/icon-park-outline/format-brush')['default']
