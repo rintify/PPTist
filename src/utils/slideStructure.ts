@@ -137,33 +137,20 @@ function contents(prefix: string, sections: Section[], additional: string[], hei
       highlighted: child.slideId === focus?.childSlideId,
     }))]
   })
-  const chapter = entries.find(entry => entry.sectionId && entry.sectionId === focus?.sectionId)
-  const white = { color: '#ffffff' }
+  const hasFocus = rowsWithChildren.some(row => row.highlighted)
   const black = '#101010'
+  const elements: StructureElement[] = []
   const scale = (height - 97) / 803
-  const top = (y: number) => 97 + y * scale
-  const label = chapter?.title ?? '目次'
-  const total = String(entries.length).padStart(2, '0')
-  const numberLabel = chapter?.number ?? `01–${total}`
-  const numberSize = fitFont(numberLabel, 246 * scale, 520, font)
-  const elements: StructureElement[] = [
-    shape(`${prefix}-panel`, 0, 97, 670, height - 97, black),
-    text(`${prefix}-caption`, chapter ? 'CHAPTER' : 'CONTENTS', 85, top(80), 490, 26 * scale, white),
-    text(`${prefix}-number`, numberLabel, 68, top(128) + (246 * scale - numberSize) * 0.6, 540, numberSize, white),
-    text(`${prefix}-label`, label, 85, top(451), 520, fitFont(label, 74 * scale, 508, font), { ...white, bold: true }),
-    shape(`${prefix}-separator`, 88, top(613), 488, 1, '#aaaaaa'),
-    text(`${prefix}-count`, chapter ? `${chapter.number}  /  ${total}` : `全${entries.length}章`, 88, top(647), 490, 29 * scale, white),
-  ]
   const rowHeight = Math.min(116 * scale, (height - 215) / rowsWithChildren.length)
   const start = (height + 97 - rowHeight * rowsWithChildren.length) / 2
   rowsWithChildren.forEach(({ title, slideId, number, nested, highlighted }, index) => {
-    const left = nested ? 870 : 770
+    const left = nested ? 210 : 110
     const mid = start + (index + 0.5) * rowHeight
     const width = 1490 - left - 110
     const size = fitFont(title, Math.min(nested ? 33 : 42, rowHeight * 0.54), width - 10, font)
     const numberSize = fitFont(number, Math.min(nested ? 28 : 37, rowHeight * 0.46), 90, font)
     const link: PPTElementLink | undefined = slideId ? { type: 'slide', target: slideId } : undefined
-    const style = { bold: highlighted, color: nested && !highlighted ? '#505050' : black }
+    const style = { bold: highlighted, color: hasFocus && !highlighted ? '#929292' : black }
     elements.push(
       text(`${prefix}-entry-number-${index}`, number, left, mid - numberSize * 0.6, 100, numberSize, style),
       text(`${prefix}-entry-${index}`, title, left + 110, mid - size * 0.6, width, size, { ...style, link }),
