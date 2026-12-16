@@ -263,8 +263,8 @@ export function buildSlideStructure(slides: Slide[], viewportSize: number, ratio
       const subtitleSize = fitFont(subtitle, 38, WIDTH - 118, font)
       const bannerWidth = Math.min(WIDTH, textWidth(subtitle, subtitleSize, font) + 96)
       elements.push(
-        shape(`${prefix}-banner`, 0, 97, bannerWidth, 78, ACCENT, 'subtitle'),
-        text(`${prefix}-subtitle`, subtitle, 48, 107 + (38 - subtitleSize) * 0.6, bannerWidth - 68, subtitleSize),
+        shape(`${prefix}-banner`, 0, 97, bannerWidth, 78, '#000000', 'subtitle'),
+        text(`${prefix}-subtitle`, subtitle, 48, 107 + (38 - subtitleSize) * 0.6, bannerWidth - 68, subtitleSize, { color: '#ffffff' }),
       )
     }
     if (data.kind === 'contents') {
