@@ -17,6 +17,8 @@ interface Section extends ContentsEntry {
 const WIDTH = 1600
 const FONT = '"Yu Gothic", "YuGothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif'
 const INK = '#465563'
+const ACCENT = '#bdd7ee'
+const PALE = '#e2eff9'
 let measureContext: CanvasRenderingContext2D | null = null
 
 function textWidth(text: string, size: number, font: string) {
@@ -74,9 +76,11 @@ function text(id: string, value: string, left: number, top: number, width: numbe
 }
 
 function shape(id: string, left: number, top: number, width: number, height: number, fill: string,
-  corner: 'none' | 'subtitle' = 'none'): PPTShapeElement {
+  corner: 'none' | 'badge' | 'subtitle' = 'none'): PPTShapeElement {
+  const radius = Math.min(4, height / 2, width / 2)
   const paths = {
     none: `M0 0 H${width} V${height} H0 Z`,
+    badge: `M${radius} 0 H${width - radius} Q${width} 0 ${width} ${radius} V${height - radius} Q${width} ${height} ${width - radius} ${height} H${radius} Q0 ${height} 0 ${height - radius} V${radius} Q0 0 ${radius} 0 Z`,
     subtitle: `M0 0 H${width} V10 A68 68 0 0 1 ${width - 68} 78 H0 Z`,
   }
   return {
@@ -114,29 +118,6 @@ function pageProgress(prefix: string, page: number, total: number, font: string)
   ]
 }
 
-// Rotating elliptical contours form an iris around the chapter label.
-function contentsIris(prefix: string, height: number, phase: number): PPTShapeElement[] {
-  const panel = shape(`${prefix}-panel`, 0, 97, 710, height - 97, '#050505')
-  const iris = shape(`${prefix}-iris`, 0, 97, panel.width, panel.height, 'transparent')
-  const radius = Math.min(panel.width, panel.height) / 2
-  const paths: string[] = []
-  for (let i = 0; i < 92; i++) {
-    const t = i / 91
-    const angle = 2.9 * t - 0.92 + phase
-    const major = radius * (0.43 + 0.56 * Math.sin(t * Math.PI / 2))
-    const minor = radius * (0.41 + 0.48 * t ** 2)
-    const dx = major * Math.cos(angle)
-    const dy = major * Math.sin(angle)
-    const x = panel.width / 2
-    const y = panel.height / 2
-    const arc = `A${major} ${minor} ${angle * 180 / Math.PI} 0 1`
-    paths.push(`M${x + dx} ${y + dy} ${arc} ${x - dx} ${y - dy} ${arc} ${x + dx} ${y + dy} Z`)
-  }
-  iris.path = paths.join(' ')
-  iris.outline = { width: 1.5, color: '#ffffff', style: 'solid' }
-  return [panel, iris]
-}
-
 function contents(prefix: string, sections: Section[], additional: string[], height: number, font: string,
   focus?: { sectionId?: string; childSlideId?: string }): StructureElement[] {
   const entries = sections.map((section, index) => ({ ...section, number: String(index + 1).padStart(2, '0') }))
@@ -160,43 +141,31 @@ function contents(prefix: string, sections: Section[], additional: string[], hei
       highlighted: child.slideId === focus?.childSlideId,
     }))]
   })
-  const chapter = entries.find(entry => entry.sectionId && entry.sectionId === focus?.sectionId)
-  const center = (height + 97) / 2
-  const phase = chapter ? entries.indexOf(chapter) * Math.PI / entries.length : 0
-  const headline = chapter ? chapter.number : 'Contents'
-  const headlineSize = fitFont(headline, chapter ? 132 : 52, 246, font)
-  const elements: StructureElement[] = [
-    ...contentsIris(prefix, height, phase),
-    text(`${prefix}-headline`, headline, 196, center - headlineSize * 0.6 - (chapter ? 25 : 0), 318, headlineSize,
-      { bold: true, color: '#ffffff', align: 'center' }),
-  ]
-  if (chapter) {
-    const size = fitFont(chapter.title, 35, 202, font)
-    elements.push(text(`${prefix}-chapter`, chapter.title, 205, center + 61 - size * 0.6, 300, size,
-      { bold: true, color: '#ffffff', align: 'center' }))
-  }
-
-  const units = rowsWithChildren.reduce((sum, row) => sum + (row.nested ? 0.68 : 1), 0)
-  const step = Math.min(116, (height - 216) / units)
-  let y = center - step * units / 2
-  rowsWithChildren.forEach(({ title, slideId, number, nested, highlighted }, index) => {
-    const current = highlighted || slideId === chapter?.slideId
-    const rowHeight = step * (nested ? 0.68 : 1)
-    const left = nested ? 948 : 844
-    const width = WIDTH - left - 146
-    const size = fitFont(title, Math.min(nested ? 33 : 48, rowHeight * 0.58), width - 10, font)
-    const numberSize = Math.min(nested ? 23 : 26, rowHeight * 0.4)
-    const color = current || !chapter ? '#000000' : nested ? '#525252' : '#737373'
+  const availableHeight = height - 180
+  const rowsPerColumn = Math.max(1, Math.floor(availableHeight / 53))
+  const columns = Math.min(2, Math.ceil(rowsWithChildren.length / rowsPerColumn))
+  const rows = Math.ceil(rowsWithChildren.length / columns)
+  const rowHeight = Math.min(53, availableHeight / rows)
+  const columnWidth = 1420 / columns
+  const labelSize = Math.min(29, rowHeight * 0.55)
+  const badgeWidth = Math.min(57, columnWidth * 0.12)
+  const badgeHeight = rowHeight * (40 / 53)
+  return rowsWithChildren.flatMap(({ title, slideId, number, nested, highlighted }, index) => {
+    const indent = nested ? 36 : 0
+    const left = 100 + Math.floor(index / rows) * columnWidth + indent
+    const top = 153 + (index % rows) * rowHeight
+    const labelLeft = left + badgeWidth + 30
+    const labelWidth = columnWidth - badgeWidth - 58 - indent
+    const size = fitFont(title, labelSize, labelWidth - 8, font)
+    const numberSize = fitFont(number, Math.min(23, rowHeight * 0.44), badgeWidth - 6, font)
     const link: PPTElementLink | undefined = slideId ? { type: 'slide', target: slideId } : undefined
-    const mid = y + rowHeight / 2
-    elements.push(
-      text(`${prefix}-entry-number-${index}`, number, left, mid - numberSize * 0.6, 78, numberSize, { color, bold: current }),
-      text(`${prefix}-entry-${index}`, title, left + 82, mid - size * 0.6, width, size, { link, color, bold: current || !chapter }),
-    )
-    if (highlighted) elements.push(text(`${prefix}-pointer`, '→', left - 68, mid - size * 0.6, 64, size, { bold: true }))
-    y += rowHeight
+    return [
+      ...(highlighted ? [shape(`${prefix}-highlight-${index}`, left - 12, top + 2, columnWidth - 16 - indent, rowHeight - 4, PALE, 'badge')] : []),
+      shape(`${prefix}-badge-${index}`, left, top + (rowHeight - badgeHeight) / 2, badgeWidth, badgeHeight, highlighted ? ACCENT : PALE, 'badge'),
+      text(`${prefix}-entry-number-${index}`, number, left, top + (rowHeight - numberSize * 1.2) / 2, badgeWidth, numberSize, { align: 'center', bold: highlighted }),
+      text(`${prefix}-entry-${index}`, title, labelLeft, top + (rowHeight - size * 1.2) / 2, labelWidth, size, { link, bold: highlighted }),
+    ]
   })
-  return elements
 }
 
 function referenceFooter(prefix: string, references: NonNullable<NonNullable<Slide['structure']>['references']>, height: number, font: string) {
