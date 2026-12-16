@@ -17,8 +17,6 @@ interface Section extends ContentsEntry {
 const WIDTH = 1600
 const FONT = '"Yu Gothic", "YuGothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif'
 const INK = '#465563'
-const ACCENT = '#bdd7ee'
-const PALE = '#e2eff9'
 let measureContext: CanvasRenderingContext2D | null = null
 
 function textWidth(text: string, size: number, font: string) {
@@ -76,11 +74,9 @@ function text(id: string, value: string, left: number, top: number, width: numbe
 }
 
 function shape(id: string, left: number, top: number, width: number, height: number, fill: string,
-  corner: 'none' | 'badge' | 'subtitle' = 'none'): PPTShapeElement {
-  const radius = Math.min(4, height / 2, width / 2)
+  corner: 'none' | 'subtitle' = 'none'): PPTShapeElement {
   const paths = {
     none: `M0 0 H${width} V${height} H0 Z`,
-    badge: `M${radius} 0 H${width - radius} Q${width} 0 ${width} ${radius} V${height - radius} Q${width} ${height} ${width - radius} ${height} H${radius} Q0 ${height} 0 ${height - radius} V${radius} Q0 0 ${radius} 0 Z`,
     subtitle: `M0 0 H${width} V10 A68 68 0 0 1 ${width - 68} 78 H0 Z`,
   }
   return {
@@ -141,31 +137,40 @@ function contents(prefix: string, sections: Section[], additional: string[], hei
       highlighted: child.slideId === focus?.childSlideId,
     }))]
   })
-  const availableHeight = height - 180
-  const rowsPerColumn = Math.max(1, Math.floor(availableHeight / 53))
-  const columns = Math.min(2, Math.ceil(rowsWithChildren.length / rowsPerColumn))
-  const rows = Math.ceil(rowsWithChildren.length / columns)
-  const rowHeight = Math.min(53, availableHeight / rows)
-  const columnWidth = 1420 / columns
-  const labelSize = Math.min(29, rowHeight * 0.55)
-  const badgeWidth = Math.min(57, columnWidth * 0.12)
-  const badgeHeight = rowHeight * (40 / 53)
-  return rowsWithChildren.flatMap(({ title, slideId, number, nested, highlighted }, index) => {
-    const indent = nested ? 36 : 0
-    const left = 100 + Math.floor(index / rows) * columnWidth + indent
-    const top = 153 + (index % rows) * rowHeight
-    const labelLeft = left + badgeWidth + 30
-    const labelWidth = columnWidth - badgeWidth - 58 - indent
-    const size = fitFont(title, labelSize, labelWidth - 8, font)
-    const numberSize = fitFont(number, Math.min(23, rowHeight * 0.44), badgeWidth - 6, font)
+  const chapter = entries.find(entry => entry.sectionId && entry.sectionId === focus?.sectionId)
+  const white = { color: '#ffffff' }
+  const black = '#101010'
+  const scale = (height - 97) / 803
+  const top = (y: number) => 97 + y * scale
+  const label = chapter?.title ?? '目次'
+  const total = String(entries.length).padStart(2, '0')
+  const numberLabel = chapter?.number ?? `01–${total}`
+  const numberSize = fitFont(numberLabel, 246 * scale, 520, font)
+  const elements: StructureElement[] = [
+    shape(`${prefix}-panel`, 0, 97, 670, height - 97, black),
+    text(`${prefix}-caption`, chapter ? 'CHAPTER' : 'CONTENTS', 85, top(80), 490, 26 * scale, white),
+    text(`${prefix}-number`, numberLabel, 68, top(128) + (246 * scale - numberSize) * 0.6, 540, numberSize, white),
+    text(`${prefix}-label`, label, 85, top(451), 520, fitFont(label, 74 * scale, 508, font), { ...white, bold: true }),
+    shape(`${prefix}-separator`, 88, top(613), 488, 1, '#aaaaaa'),
+    text(`${prefix}-count`, chapter ? `${chapter.number}  /  ${total}` : `全${entries.length}章`, 88, top(647), 490, 29 * scale, white),
+  ]
+  const rowHeight = Math.min(116 * scale, (height - 215) / rowsWithChildren.length)
+  const start = (height + 97 - rowHeight * rowsWithChildren.length) / 2
+  rowsWithChildren.forEach(({ title, slideId, number, nested, highlighted }, index) => {
+    const left = nested ? 870 : 770
+    const mid = start + (index + 0.5) * rowHeight
+    const width = 1490 - left - 110
+    const size = fitFont(title, Math.min(nested ? 33 : 42, rowHeight * 0.54), width - 10, font)
+    const numberSize = fitFont(number, Math.min(nested ? 28 : 37, rowHeight * 0.46), 90, font)
     const link: PPTElementLink | undefined = slideId ? { type: 'slide', target: slideId } : undefined
-    return [
-      ...(highlighted ? [shape(`${prefix}-highlight-${index}`, left - 12, top + 2, columnWidth - 16 - indent, rowHeight - 4, PALE, 'badge')] : []),
-      shape(`${prefix}-badge-${index}`, left, top + (rowHeight - badgeHeight) / 2, badgeWidth, badgeHeight, highlighted ? ACCENT : PALE, 'badge'),
-      text(`${prefix}-entry-number-${index}`, number, left, top + (rowHeight - numberSize * 1.2) / 2, badgeWidth, numberSize, { align: 'center', bold: highlighted }),
-      text(`${prefix}-entry-${index}`, title, labelLeft, top + (rowHeight - size * 1.2) / 2, labelWidth, size, { link, bold: highlighted }),
-    ]
+    const style = { bold: highlighted, color: nested && !highlighted ? '#505050' : black }
+    elements.push(
+      text(`${prefix}-entry-number-${index}`, number, left, mid - numberSize * 0.6, 100, numberSize, style),
+      text(`${prefix}-entry-${index}`, title, left + 110, mid - size * 0.6, width, size, { ...style, link }),
+    )
+    if (highlighted) elements.push(shape(`${prefix}-highlight-${index}`, left, mid + rowHeight * 0.42, 1490 - left, 4, black))
   })
+  return elements
 }
 
 function referenceFooter(prefix: string, references: NonNullable<NonNullable<Slide['structure']>['references']>, height: number, font: string) {
