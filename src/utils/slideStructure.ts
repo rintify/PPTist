@@ -254,7 +254,7 @@ export function buildSlideStructure(slides: Slide[], viewportSize: number, ratio
     const title = child && header ? `${header}/${child.title}` : header || child?.title || ''
     const size = fitFont(title, 34, 1380, font)
     const elements: StructureElement[] = [
-      shape(`${prefix}-rule`, 0, 93, WIDTH, 4, ACCENT),
+      shape(`${prefix}-rule`, 0, 93, WIDTH, 4, '#000000'),
       ...pageProgress(prefix, index + 1, slides.length, font),
     ]
     if (title) elements.push(text(`${prefix}-title`, title, 42, 46.5 - size * 0.6, 1388, size))
